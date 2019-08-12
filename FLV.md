@@ -19,11 +19,11 @@
 
 ### Audio Tags
 
-![image](https://user-images.githubusercontent.com/26040/62864303-4edd5800-bd46-11e9-8a41-7f4c63e6a100.png)
-
+![image](https://user-images.githubusercontent.com/26040/62865464-8f8aa080-bd49-11e9-89c8-475c9a913a17.png)
 
 ### Video Tags
 
+![image](https://user-images.githubusercontent.com/26040/62865486-9e715300-bd49-11e9-9844-6638e809063b.png)
 
 ### Script Tags
 
