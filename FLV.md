@@ -6,6 +6,8 @@
 ![image](https://user-images.githubusercontent.com/26040/62857972-03ba4980-bd34-11e9-9b03-af0a26b1575f.png)
 
 
+Figure Assuming Filter:0. Filter:1 has different structure.
+
 ## The FLV header
 
 ![image](https://user-images.githubusercontent.com/26040/62861451-7fb98f00-bd3e-11e9-9992-2f4465f296dc.png)
