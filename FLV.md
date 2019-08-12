@@ -9,6 +9,7 @@
 ## The FLV header
 
 ![image](https://user-images.githubusercontent.com/26040/62859419-09199300-bd38-11e9-811a-5e8a4f59524b.png)
+![image](https://user-images.githubusercontent.com/26040/62861451-7fb98f00-bd3e-11e9-9992-2f4465f296dc.png)
 
 ## The FLV File Body
 ![image](https://user-images.githubusercontent.com/26040/62860845-7deecc00-bd3c-11e9-8554-adc9c9de2f00.png)
