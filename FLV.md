@@ -25,7 +25,16 @@ Figure Assuming Filter:0. Filter:1 has different structure.
 
 ### Video Tags
 
-![image](https://user-images.githubusercontent.com/26040/62865486-9e715300-bd49-11e9-9844-6638e809063b.png)
+![image](https://user-images.githubusercontent.com/26040/62916749-ad511780-bdd4-11e9-816f-aa4a0bde081f.png)
 
 ### Script Tags
+
+- ScriptDataValue
+
+![image](https://user-images.githubusercontent.com/26040/62916766-be018d80-bdd4-11e9-9560-a6786ba43768.png)
+
+- ScriptDataValue
+
+![image](https://user-images.githubusercontent.com/26040/62916886-26e90580-bdd5-11e9-8c49-580a799e3c40.png)
+
 
