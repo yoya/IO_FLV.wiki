@@ -37,6 +37,8 @@ Figure Assuming Filter:0. Filter:1 has different structure.
 
 ![image](https://user-images.githubusercontent.com/26040/62916886-26e90580-bdd5-11e9-8c49-580a799e3c40.png)
 
+DOUBLE => IEEE 754 format. BigEndian.
+
 - ScriptDataValue - ECMA array
 
 ![image](https://user-images.githubusercontent.com/26040/62917381-fd30de00-bdd6-11e9-8cb4-583587f8e239.png)
