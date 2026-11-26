@@ -1,0 +1,87 @@
+[[Home]] > [[設計|Design]]
+
+# 設計
+
+使い方の例は [[利用方|Usage]]、プロパティとメソッドの一覧は [[機能|API]]、FLV の形式は [[FLV]] にあります。
+
+## クラス
+
+| クラス | 役割 |
+|---|---|
+| `IO_FLV` | 入口。ヘッダとタグの列 (`TagList`) を読む。`parse()`, `dump()` |
+| `IO_FLV_Tag_Audio` | 音声タグ (TagType 8) |
+| `IO_FLV_Tag_Video` | 動画タグ (TagType 9) |
+| `IO_FLV_Tag_Script` | スクリプトデータタグ (TagType 18) |
+| `IO_Bit` (別パッケージ) | ビット単位の読み込み |
+
+## TagList
+
+`IO_FLV::parse()` は、ヘッダを読んだあと `DataOffset` に移り、タグを順に読んで `TagList` に入れます。
+各要素は次のキーを持つ配列です。
+
+| キー | 内容 |
+|---|---|
+| `PreviousTagSize` | 直前のタグの大きさ (最初のタグでは 0) |
+| `Filter` | 1 なら暗号化されたタグ (未対応) |
+| `TagType` | 8: 音声, 9: 動画, 18: スクリプトデータ |
+| `DataSize` | 中身の大きさ (バイト) |
+| `Timestamp` / `TimestampExtended` | 時刻 (ミリ秒) の下位 24 ビット / 上位 8 ビット |
+| `StreamID` | ストリーム ID (仕様では常に 0) |
+| `AudioTag` / `VideoTag` / `ScriptTag` | `TagType` に応じたオブジェクト。それ以外の TagType では無い |
+
+## 音声タグ・動画タグ
+
+先頭のバイトにある形式の情報 (音声は SoundFormat など、動画は FrameType と CodecID) をプロパティに読み、
+AAC なら `AACPacketType`、AVC なら `AVCPacketType` と `CompositionTime` も読みます。
+残りの中身は、音声は `SoundData`、動画は `Data` にバイト列のまま入れます。MP3 や AVC などのデコードはしません。
+
+## スクリプトデータタグと AMF0 の値
+
+スクリプトデータタグは、AMF0 の値を 2 つ (`Name` と `Value`) 読みます。onMetaData なら `Name` が文字列 `onMetaData`、`Value` が ECMA array です。
+
+AMF0 の値は `["Type" => 型番号, "Value" => 値]` の配列です。
+
+| Type | 名前 | Value |
+|---|---|---|
+| 0 | Number | float (8 バイトの倍精度浮動小数点数、ビッグエンディアン) |
+| 1 | Boolean | 1 バイトの整数 (0 か 1) |
+| 2 | String | 文字列 (長さは 16 ビット) |
+| 5 | Null | `null` |
+| 6 | Undefined | `null` |
+| 7 | Reference | 16 ビットの整数 |
+| 8 | ECMA array | `["Name" => 名前, "Value" => AMF0 の値]` の列 |
+| 12 | Long string | 文字列 (長さは 32 ビット) |
+
+Object (3), Strict array (10), Date (11) などは未対応で、例外になります。
+
+# 実装詳細
+
+## タグの位置
+
+各タグは、中身を読み終えたあと、中身の先頭から `DataSize` 進んだ位置に移ります。
+中身の解釈が `DataSize` より短くても長くても、次のタグの位置はずれません。
+ファイル末尾の `PreviousTagSize` (4 バイト) は読みません。
+
+## エラー
+
+- シグネチャが `FLV` でないときだけ、`parse()` が例外を投げます。
+- タグを読む途中で例外が起きると、その例外を標準エラーに出し、そこで読むのをやめます。それまでに読んだタグは `TagList` に残ります。
+  `parse()` 自体は例外を投げないので、途中で止まったかどうかは `TagList` の数や位置から判断します ([[利用方|Usage]] に例があります)。
+- `sample/flvdump.php` は、シグネチャが違うときはメッセージを標準エラーに出して終了コード 1 で終わります。
+
+## ダンプ
+
+`dump()` は、ヘッダ、各タグのヘッダ、タグの種類ごとの中身を表示します。
+音声・動画タグは、中身の先頭 16 バイトを 16 進ダンプで表示します。
+`TimestampExtended` は 0 でないときだけ表示します。
+
+# 既知の制限
+
+- AMF0 の Object, Strict array, Date には対応していない。これを含むスクリプトデータタグ (`keyframes` を Object で持つ onMetaData など) があると、そのタグ以降は読まれない。
+- Filter が 1 (暗号化) のタグがあると、そのタグ以降は読まれない。
+- ECMA array は、先頭の要素数どおりに読んだあと終端 (`00 00 09`) を要求する。要素数が実際と違うと例外になる。
+- 途中で読むのをやめても flvdump.php の終了コードは 0。
+- flvdump.php の `-h` は効果が無い (16 進ダンプは常に出る)。標準入力 (`-f -`) には対応していない。
+- ダンプの `Audio:` `Video:` はフラグが立っていないと空になる (0 とは表示しない)。
+- 書き出し (build) の機能は無い。
+- PHP 8.2 以降では動的プロパティの Deprecated メッセージが出る。`php -d error_reporting='E_ALL & ~E_DEPRECATED' ...` で消せる。

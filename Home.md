@@ -1,3 +1,43 @@
-Welcome to the IO_FLV wiki!
+# 紹介
 
-- [[FLV]] 仕様
+IO_FLV は、FLV (Flash Video) ファイルを解釈してダンプする PHP ライブラリです。
+ヘッダとタグ (音声・動画・スクリプトデータ) の列を読み、onMetaData などのスクリプトデータ (AMF0) を値に直します。
+ビット単位の読み込みに [IO_Bit](https://github.com/yoya/IO_Bit) を使っています。
+
+ライセンスは MIT です。
+
+# 概要
+
+## インストール
+
+```
+% composer require yoya/io_flv
+```
+
+## できること
+
+- FLV ヘッダ (バージョン、音声・動画の有無) とタグの列を読む
+- 音声タグ: SoundFormat (MP3, AAC など)、サンプリングレート、サンプルサイズ、モノラル・ステレオ、AAC の AACPacketType
+- 動画タグ: FrameType、CodecID (Sorenson H.263, VP6, AVC など)、AVC の AVCPacketType と CompositionTime
+- スクリプトデータタグ: onMetaData などを AMF0 の値として読む
+- 音声・動画の中身はバイト列のまま取り出せる (デコードはしない)
+- 構造のダンプ (`sample/flvdump.php`)
+
+書き出し (build) の機能はありません。
+
+# ページ一覧
+
+| ページ | 内容 |
+|---|---|
+| [設計](https://github.com/yoya/IO_FLV/wiki/Design) | クラスの構成、TagList と AMF0 の値の形、エラー時の挙動、既知の制限 |
+| [利用方](https://github.com/yoya/IO_FLV/wiki/Usage) | flvdump.php、タグの一覧・onMetaData・キーフレームの時刻を読むコード例 |
+| [機能](https://github.com/yoya/IO_FLV/wiki/API) | クラスごとのプロパティとメソッドの一覧 |
+| [FLV](https://github.com/yoya/IO_FLV/wiki/FLV) | FLV の形式 (ヘッダ、タグ、音声・動画・スクリプトデータ) の図解 |
+
+# テスト
+
+```
+% php tests/run.php
+```
+
+依存の無い回帰テストです。失敗すると終了コード 1 を返します。
