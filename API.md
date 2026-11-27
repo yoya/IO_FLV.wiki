@@ -20,7 +20,7 @@
 | `TypeFlags` | 音声・動画の有無のフラグ (1 バイト) |
 | `TypeFlagsAudio` / `TypeFlagsVideo` | 音声 (0x04) / 動画 (0x01) のフラグが立っているか (bool) |
 | `DataOffset` | 最初のタグの位置 (ヘッダの大きさ、通常 9) |
-| `TagList` | タグの配列 ([[設計|Design]] の「TagList」) |
+| `TagList` | タグの配列 ([設計](https://github.com/yoya/IO_FLV/wiki/Design) の「TagList」) |
 
 ## IO_FLV_Tag_Audio
 
