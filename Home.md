@@ -33,6 +33,7 @@ IO_FLV は、FLV (Flash Video) ファイルを解釈してダンプする PHP �
 | [利用方](https://github.com/yoya/IO_FLV/wiki/Usage) | flvdump.php、タグの一覧・onMetaData・キーフレームの時刻を読むコード例 |
 | [機能](https://github.com/yoya/IO_FLV/wiki/API) | クラスごとのプロパティとメソッドの一覧 |
 | [FLV](https://github.com/yoya/IO_FLV/wiki/FLV) | FLV の形式 (ヘッダ、タグ、音声・動画・スクリプトデータ) の図解 |
+| [FLV 形式](https://github.com/yoya/IO_FLV/wiki/Format) | FLV の構造の解説 (入門から実務まで、図付き) |
 
 # テスト
 

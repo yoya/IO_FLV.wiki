@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 340" width="780" height="340" font-family="sans-serif" font-size="12">
+  <rect width="780" height="340" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">FLV ヘッダ (9 バイト) とタグヘッダ (11 バイト)</text>
+  <text x="20" y="46" fill="#666" font-size="11">1 バイト = 50 ピクセル。数字は構造の先頭からのバイト位置。整数はすべてビッグエンディアン (上位バイトが先)</text>
+  <text x="20" y="72" font-weight="bold" fill="#333">FLV ヘッダ (ファイルの位置 0)</text>
+  <g stroke="#333">
+    <rect x="20"  y="80" width="150" height="44" fill="#cfe3ff"/>
+    <rect x="170" y="80" width="50"  height="44" fill="#fff6cc"/>
+    <rect x="220" y="80" width="50"  height="44" fill="#ffe2e2"/>
+    <rect x="270" y="80" width="200" height="44" fill="#e2f2ff"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="95" y="100">シグネチャ "FLV"</text><text x="95" y="116" font-family="monospace">46 4c 56</text>
+    <text x="195" y="100">版</text><text x="195" y="116" font-family="monospace">01</text>
+    <text x="245" y="100">フラグ</text><text x="245" y="116" font-family="monospace">05</text>
+    <text x="370" y="100">DataOffset (ヘッダの大きさ)</text><text x="370" y="116" font-family="monospace">00 00 00 09</text>
+  </g>
+  <g fill="#666" font-size="11" text-anchor="middle">
+    <text x="20" y="140">0</text><text x="170" y="140">3</text><text x="220" y="140">4</text><text x="270" y="140">5</text><text x="470" y="140">9</text>
+  </g>
+  <text x="490" y="98" fill="#333">フラグ 0x05 = 0000 0101</text>
+  <text x="490" y="116" fill="#333">ビット 2 = 音声あり、ビット 0 = 動画あり</text>
+  <text x="20" y="178" font-weight="bold" fill="#333">タグヘッダ (sample.flv の 2 つ目のタグ = 動画、ファイルの位置 296)</text>
+  <g stroke="#333">
+    <rect x="20"  y="186" width="50"  height="44" fill="#eadcff"/>
+    <rect x="70"  y="186" width="150" height="44" fill="#fff6cc"/>
+    <rect x="220" y="186" width="150" height="44" fill="#e2f2ff"/>
+    <rect x="370" y="186" width="50"  height="44" fill="#e2f2ff"/>
+    <rect x="420" y="186" width="150" height="44" fill="#eeeeee"/>
+    <rect x="570" y="186" width="50"  height="44" fill="#ffe2e2" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="45" y="206">種類</text><text x="45" y="222" font-family="monospace">09</text>
+    <text x="145" y="206">DataSize</text><text x="145" y="222" font-family="monospace">00 00 29</text>
+    <text x="295" y="206">Timestamp (ミリ秒)</text><text x="295" y="222" font-family="monospace">00 00 00</text>
+    <text x="395" y="206" font-size="11">上位 8</text><text x="395" y="222" font-family="monospace">00</text>
+    <text x="495" y="206">StreamID</text><text x="495" y="222" font-family="monospace">00 00 00</text>
+    <text x="595" y="206" font-size="11">動画</text><text x="595" y="222" font-family="monospace">17</text>
+  </g>
+  <g fill="#666" font-size="11" text-anchor="middle">
+    <text x="20" y="246">0</text><text x="70" y="246">1</text><text x="220" y="246">4</text><text x="370" y="246">7</text><text x="420" y="246">8</text><text x="570" y="246">11</text>
+  </g>
+  <g fill="#333">
+    <text x="640" y="206" font-size="11">ここから</text><text x="640" y="222" font-size="11">DataSize 分</text>
+    <text x="20" y="276">種類のバイト: 上位 2 ビットは予約、次の 1 ビットが Filter (1 なら暗号化)、下位 5 ビットが TagType (8 / 9 / 18)</text>
+    <text x="20" y="298">→ TagType 9 (動画)、DataSize 0x29 = 41、時刻 0 ミリ秒。時刻は 24 ビット + 上位 8 ビットで 32 ビット</text>
+    <text x="20" y="320">IO_FLV のキー: Filter、TagType、DataSize、Timestamp、TimestampExtended、StreamID (TagList の各要素)</text>
+  </g>
+</svg>

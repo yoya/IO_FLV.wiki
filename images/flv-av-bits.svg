@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 280" width="780" height="280" font-family="sans-serif" font-size="12">
+  <rect width="780" height="280" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">音声タグと動画タグの先頭バイトのビット配置</text>
+  <text x="20" y="46" fill="#666" font-size="11">実線の部分は 1 ビット = 40 ピクセルで、左が上位ビット (ビット 7)。点線の部分は後に続くバイト (縮尺は違う)</text>
+  <text x="20" y="74" font-weight="bold" fill="#333">音声タグ (例: 0xAF = 1010 1111)</text>
+  <g stroke="#333">
+    <rect x="20"  y="82" width="160" height="44" fill="#ffe2e2"/>
+    <rect x="180" y="82" width="80"  height="44" fill="#fff6cc"/>
+    <rect x="260" y="82" width="40"  height="44" fill="#e2f2ff"/>
+    <rect x="300" y="82" width="40"  height="44" fill="#eadcff"/>
+    <rect x="340" y="82" width="160" height="44" fill="#eeeeee" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="100" y="100">SoundFormat</text><text x="100" y="117" font-family="monospace">1 0 1 0 → 10</text>
+    <text x="220" y="100">SoundRate</text><text x="220" y="117" font-family="monospace">1 1 → 3</text>
+    <text x="280" y="100" font-size="11">Size</text><text x="280" y="117" font-family="monospace">1</text>
+    <text x="320" y="100" font-size="11">Type</text><text x="320" y="117" font-family="monospace">1</text>
+    <text x="420" y="100">AACPacketType</text><text x="420" y="117">(AAC のときだけ 1 バイト)</text>
+  </g>
+  <text x="520" y="100" fill="#333">AAC、44 kHz、16 ビット、</text>
+  <text x="520" y="117" fill="#333">ステレオ (AAC ではこの値にする決まり)</text>
+  <text x="20" y="160" font-weight="bold" fill="#333">動画タグ (例: 0x17 = 0001 0111)</text>
+  <g stroke="#333">
+    <rect x="20"  y="168" width="160" height="44" fill="#ffe2e2"/>
+    <rect x="180" y="168" width="160" height="44" fill="#fff6cc"/>
+    <rect x="340" y="168" width="80"  height="44" fill="#eeeeee" stroke-dasharray="4 3"/>
+    <rect x="420" y="168" width="120" height="44" fill="#eeeeee" stroke-dasharray="4 3"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="100" y="186">FrameType</text><text x="100" y="203" font-family="monospace">0 0 0 1 → 1</text>
+    <text x="260" y="186">CodecID</text><text x="260" y="203" font-family="monospace">0 1 1 1 → 7</text>
+    <text x="380" y="186" font-size="11">AVCPacket</text><text x="380" y="203" font-size="10">Type (1 バイト)</text>
+    <text x="480" y="186" font-size="11">CompositionTime</text><text x="480" y="203" font-size="11">(3 バイト、符号付き)</text>
+  </g>
+  <text x="560" y="186" fill="#333">キーフレーム、AVC</text>
+  <text x="560" y="203" fill="#333">点線は AVC のときだけ</text>
+  <g fill="#333">
+    <text x="20" y="244">Enhanced FLV (2023 年〜) では、動画の先頭ビット (FrameType の最上位) が IsExHeader になる。</text>
+    <text x="20" y="264">1 のときは下位 4 ビットが CodecID ではなく PacketType になり、その後に 4 文字のコーデック名 (hvc1、av01、vp09) が続く</text>
+  </g>
+</svg>
