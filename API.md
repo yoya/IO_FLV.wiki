@@ -46,8 +46,6 @@
 | 14 | MP3 8 kHz |
 | 15 | 機器固有 |
 
-`getAudioFormatName()` (ダンプの表示) の名前には誤記がある (4 が `Nellymoser 16 Hz mono`、5 が `Nellymoser 18Hz mono`)。
-
 | メソッド | 内容 |
 |---|---|
 | `parse($bitin, $dataSize)` / `dump()` | 読む / 表示する |
