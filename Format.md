@@ -291,7 +291,7 @@ IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(Unk
 - 音声・動画の中身 (MP3、AAC、AVC など) は解釈せず、バイト列のまま持ちます。
 - Filter が 1 (暗号化) のタグや、未対応の AMF0 の型を含むタグがあると、そこで読むのをやめます。
 - Enhanced FLV の拡張ヘッダは解釈しません (上)。
-- 書き出し (build) はありません。
+- `build()` で書き出せます。DataOffset、DataSize、PreviousTagSize は計算し直します ([[設計|Design]] の「書き出し」)。
 
 詳しくは [[設計|Design]] の「既知の制限」にあります。
 

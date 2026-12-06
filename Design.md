@@ -8,7 +8,7 @@
 
 | クラス | 役割 |
 |---|---|
-| `IO_FLV` | 入口。ヘッダとタグの列 (`TagList`) を読む。`parse()`, `dump()` |
+| `IO_FLV` | 入口。ヘッダとタグの列 (`TagList`) を読む。`parse()`, `build()`, `dump()` |
 | `IO_FLV_Tag_Audio` | 音声タグ (TagType 8) |
 | `IO_FLV_Tag_Video` | 動画タグ (TagType 9) |
 | `IO_FLV_Tag_Script` | スクリプトデータタグ (TagType 18) |
@@ -22,12 +22,14 @@
 | キー | 内容 |
 |---|---|
 | `PreviousTagSize` | 直前のタグの大きさ (最初のタグでは 0) |
+| `Reserved` | タグヘッダ先頭の予約の 2 ビット (書き出しでそのまま書く) |
 | `Filter` | 1 なら暗号化されたタグ (未対応) |
 | `TagType` | 8: 音声, 9: 動画, 18: スクリプトデータ |
 | `DataSize` | 中身の大きさ (バイト) |
 | `Timestamp` / `TimestampExtended` | 時刻 (ミリ秒) の下位 24 ビット / 上位 8 ビット |
 | `StreamID` | ストリーム ID (仕様では常に 0) |
 | `AudioTag` / `VideoTag` / `ScriptTag` | `TagType` に応じたオブジェクト。それ以外の TagType では無い |
+| `Data` | 音声・動画・スクリプトデータ以外の TagType のときだけ。中身のバイト列 |
 
 ## 音声タグ・動画タグ
 
@@ -60,7 +62,7 @@ Object (3), Strict array (10), Date (11) などは未対応で、例外になり
 
 各タグは、中身を読み終えたあと、中身の先頭から `DataSize` 進んだ位置に移ります。
 中身の解釈が `DataSize` より短くても長くても、次のタグの位置はずれません。
-ファイル末尾の `PreviousTagSize` (4 バイト) は読みません。
+ファイル末尾の `PreviousTagSize` (4 バイト) は値としては読まず、最後のタグの後ろのバイト列として持ちます (書き出しで使います)。
 
 ## エラー
 
@@ -75,6 +77,21 @@ Object (3), Strict array (10), Date (11) などは未対応で、例外になり
 音声・動画タグは、中身の先頭 16 バイトを 16 進ダンプで表示します。
 `TimestampExtended` は 0 でないときだけ表示します。
 
+`dump(['hexdump' => true])` (flvdump.php の `-h`) では、さらにヘッダ (DataOffset まで)、各タグ (PreviousTagSize、11 バイトのタグヘッダ、中身) の後、最後の PreviousTagSize (`PreviousTagSize:N` の行を付けて) のバイト列を、元のファイルの位置で 16 進ダンプします。
+`-h` を付けないときの表示は変わりません。
+
+## 書き出し
+
+`build()` は読んだ内容から FLV を組み立てます。
+
+1. ヘッダを書く。DataOffset は 9 + (ヘッダと DataOffset の間にあったバイト列の長さ) にし、そのバイト列もそのまま書く。
+2. タグごとに中身を作る。音声・動画は各プロパティと `SoundData` / `Data`、スクリプトデータは `Name` と `Value` を AMF0 に符号化し直したもの (+ `_trailingData`)、それ以外の TagType は `Data`。
+3. PreviousTagSize (直前のタグの 11 + DataSize、最初は 0)、タグヘッダ (DataSize は中身の長さ)、中身を書く。
+4. 最後の PreviousTagSize を計算して書き、その後ろにあったバイト列もそのまま書く。
+
+変更しなければ、読んだファイルと同じバイト列になります (AMF0 の Number の NaN や -0 のビット列も同じになります)。
+`parse()` が途中で読むのをやめたとき、タグの中身が DataSize を越えて読まれたとき、DataSize がデータの終わりを越えるとき、DataOffset が 9 より小さいときは、`build()` は例外を投げます。
+
 # 既知の制限
 
 - AMF0 の Object, Strict array, Date には対応していない。これを含むスクリプトデータタグ (`keyframes` を Object で持つ onMetaData など) があると、そのタグ以降は読まれない。
@@ -82,7 +99,7 @@ Object (3), Strict array (10), Date (11) などは未対応で、例外になり
 - ECMA array は、先頭の要素数どおりに読んだあと終端 (`00 00 09`) を要求する。要素数が実際と違うと例外になる。
 - Enhanced FLV (Enhanced RTMP による拡張。H.265、AV1、VP9 など) の拡張ヘッダは解釈しない。拡張ヘッダのある動画タグも先頭バイトを `FrameType` と `CodecID` として読むので、`FrameType:9 CodecID:0` のような誤った値になる (PacketType が 4 なら On2 VP6、7 なら AVC と表示され、7 のときは `AVCPacketType` と `CompositionTime` まで読むので `Data` が 4 バイト短くなる)。音声の拡張ヘッダ (SoundFormat 9) も、続くビットを `SoundRate` などとして読む。タグの区切りは `DataSize` で決まるので、タグの列は最後まで読める。
 - 途中で読むのをやめても flvdump.php の終了コードは 0。
-- flvdump.php の `-h` は効果が無い (16 進ダンプは常に出る)。標準入力 (`-f -`) には対応していない。
+- flvdump.php は標準入力 (`-f -`) には対応していない (flvrebuild.php は対応している)。
 - ダンプの `Audio:` `Video:` はフラグが立っていないと空になる (0 とは表示しない)。
-- 書き出し (build) の機能は無い。
+- `build()` は PreviousTagSize を計算し直すので、PreviousTagSize が 11 + 直前のタグの DataSize になっていないファイルは、同じバイト列には戻らない。
 - PHP 8.2 以降では動的プロパティの Deprecated メッセージが出る。`php -d error_reporting='E_ALL & ~E_DEPRECATED' ...` で消せる。

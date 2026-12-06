@@ -35,6 +35,50 @@ AACPacketType:1
 0x00000000  21 10 05 20 a4 1b                                 !               
 ```
 
+`-h` を付けると、ヘッダ、各タグ (PreviousTagSize からタグの終わりまで)、最後の PreviousTagSize のバイト列を、ファイル内の位置で 16 進ダンプします (音声・動画の先頭 16 バイトのダンプはそのまま出ます)。
+
+```
+% php vendor/yoya/io_flv/sample/flvdump.php -h -f av.flv
+Signature:FLV Version:1 Audio:1 Video:1 DataOffset:9
+             0  1  2  3  4  5  6  7   8  9  a  b  c  d  e  f  0123456789abcdef
+0x00000000  46 4c 56 01 05 00 00 00  09                       FLV      
+[0] PreviousTagSize:0 Filter:0 TagType:18(ScriptTag)
+  DataSize:123 Timestamp:0 StreamID:0
+(略)
+[1] PreviousTagSize:134 Filter:0 TagType:9(VideoTag)
+  DataSize:16 Timestamp:0 StreamID:0
+FrameType:1(key frame (AVC, seekable)) CodecID:7(AVC)
+AVCPacketType:0 CompositionTime:0
+             0  1  2  3  4  5  6  7   8  9  a  b  c  d  e  f  0123456789abcdef
+0x00000000  01 64 00 1e ff e1 00 00  01 00 00                  d              
+             0  1  2  3  4  5  6  7   8  9  a  b  c  d  e  f  0123456789abcdef
+0x00000090           00 00 00 86 09  00 00 10 00 00 00 00 00                  
+0x000000a0  00 00 17 00 00 00 00 01  64 00 1e ff e1 00 00 01          d       
+0x000000b0  00 00                                               
+(略)
+PreviousTagSize:14
+             0  1  2  3  4  5  6  7   8  9  a  b  c  d  e  f  0123456789abcdef
+0x00000120                                                00                  
+0x00000130  00 00 0e                                             
+```
+
+## flvrebuild.php
+
+読んで `build()` し直した FLV を標準出力に書きます。変更していないので、元と同じバイト列になります。
+
+```
+% php vendor/yoya/io_flv/sample/flvrebuild.php -f av.flv > out.flv
+% cmp av.flv out.flv && echo same
+same
+```
+
+読み込みが途中で止まるファイルでは、メッセージを標準エラーに出して終了コード 1 で終わります (読み込みの例外も標準エラーに出ます)。
+
+```
+% php vendor/yoya/io_flv/sample/flvrebuild.php -f object.flv 2>&1 >/dev/null | tail -1
+#4 {main}build: parse stopped at tag 1: Unknown Type:3(Object)
+```
+
 ## タグの一覧
 
 ```php
@@ -160,3 +204,34 @@ stopped at offset 13 (0 tags)
 ```
 
 2 つ目は、onMetaData に Object (未対応) を含むファイルです。
+
+## 書き換えて書き出す
+
+onMetaData の `encoder` の文字列を書き換えて、別のファイルに書き出します。DataSize と次のタグの PreviousTagSize は `build()` が計算し直します。
+
+```php
+require_once 'IO/FLV.php';
+
+$flv = new IO_FLV();
+$flv->parse(file_get_contents('av.flv'));
+foreach ($flv->TagList[0]["ScriptTag"]->Value["Value"] as $i => $prop) {
+    if ($prop["Name"] === "encoder") {
+        $flv->TagList[0]["ScriptTag"]->Value["Value"][$i]["Value"]["Value"] = "IO_FLV build";
+    }
+}
+file_put_contents('out.flv', $flv->build());
+```
+
+```
+% php sample/flvdump.php -f out.flv
+(略)
+[0] PreviousTagSize:0 Filter:0 TagType:18(ScriptTag)
+  DataSize:127 Timestamp:0 StreamID:0
+(略)
+  Name:encoder: Value:
+    Type:2(String) Value:IO_FLV build
+[1] PreviousTagSize:138 Filter:0 TagType:9(VideoTag)
+(略)
+```
+
+元の av.flv では DataSize:123、PreviousTagSize:134 です。
