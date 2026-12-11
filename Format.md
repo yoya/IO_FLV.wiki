@@ -295,6 +295,14 @@ IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(Unk
 
 詳しくは [[設計|Design]] の「既知の制限」にあります。
 
+## 最初のタグ位置は DataOffset + 4
+
+`audio.flv` の DataOffset は 13。標準の 9 バイトヘッダと追加領域 4 バイトのあと、位置 13 に PreviousTagSize0 があり、実際の最初のタグは位置 17 から始まる。タグ開始位置を 9 や 13 に固定すると、追加領域かサイズ欄をタグヘッダとして拾う。
+
+タグの DataSize を n とすると、次の PreviousTagSize は `11 + n`。タグヘッダ 11 バイトは含み、PreviousTagSize 自身の 4 バイトは含まない。現在のタグから次のタグまで進む距離は `11 + n + 4` になる。
+
+[テストデータ生成コード](https://github.com/yoya/IO_FLV/blob/master/tests/data/make.php) · [テストの期待値](https://github.com/yoya/IO_FLV/blob/master/tests/run.php)
+
 ## 仕様
 
 - Adobe Flash Video File Format Specification Version 10.1 の Annex E (FLV)、Annex F (FLV の暗号化) (2010 年。Adobe のサイトからは消えており、[Veovera が置いている写し](https://veovera.org/docs/legacy/video-file-format-v10-1-spec.pdf) がある)
