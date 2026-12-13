@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" width="800" height="300" font-family="sans-serif" font-size="12">
+  <rect width="800" height="300" fill="#fff"/>
+  <text x="20" y="26" font-size="15" font-weight="bold" fill="#222">Timestamp と TimestampExtended (tests/data/av.flv)</text>
+  <g stroke="#333">
+    <rect x="20" y="50" width="150" height="44" fill="#cfe3ff"/><rect x="170" y="50" width="50" height="44" fill="#fff6cc"/>
+    <rect x="20" y="150" width="150" height="44" fill="#cfe3ff"/><rect x="170" y="150" width="50" height="44" fill="#fff6cc"/>
+  </g>
+  <g fill="#222" text-anchor="middle">
+    <text x="95" y="69" font-family="monospace">12 34 56</text><text x="95" y="85" font-size="10">Timestamp (下位 24 ビット)</text>
+    <text x="195" y="69" font-family="monospace">01</text><text x="195" y="85" font-size="10">上位 8</text>
+    <text x="95" y="169" font-family="monospace">ab cd ef</text><text x="95" y="185" font-size="10">Timestamp (下位 24 ビット)</text>
+    <text x="195" y="169" font-family="monospace">7f</text><text x="195" y="185" font-size="10">上位 8</text>
+  </g>
+  <g fill="#222">
+    <text x="240" y="69">MP3 の音声タグ (時刻は 252 バイト目から)</text>
+    <text x="240" y="85" font-family="monospace">0x01 123456 = 17970262 ミリ秒 (約 4 時間 59 分)</text>
+    <text x="240" y="169">VP6 の動画タグ (時刻は 272 バイト目から)</text>
+    <text x="240" y="185" font-family="monospace">0x7F ABCDEF = 2141965807 ミリ秒 (約 24.8 日)</text>
+  </g>
+  <g fill="#333" font-size="11">
+    <text x="20" y="226">・上位 8 ビットを前に置いて 32 ビットにする。ファイルの並びは「下位 3 バイト、上位 1 バイト」の順。</text>
+    <text x="20" y="244">・24 ビットだけだと 16777215 ミリ秒 (約 4 時間 39 分) で一周する。最初の例はそれを超えている。</text>
+    <text x="20" y="262">・32 ビットの符号付き (SI32) なので、上限は 0x7FFFFFFF ミリ秒 (約 24.8 日)。2 つ目の例はその手前。</text>
+    <text x="20" y="280">・IO_FLV は Timestamp と TimestampExtended を別々に表示する (1193046 と 1、11259375 と 127)。</text>
+  </g>
+</svg>

@@ -10,8 +10,8 @@ IO_FLV での読み方は [[設計|Design]] と [[利用方|Usage]] に、以前
 |---|---|---|
 | 1. 入門 | FLV を見たことがある人 | FLV とは何か、全体の形 |
 | 2. 基礎 | バイナリを読んでみたい人 | ヘッダとタグ、実際のバイト列 |
-| 3. 詳細 | パーサを書く・直す人 | タグヘッダ、音声・動画・スクリプトデータのフィールドと値 |
-| 4. 実務 | 実際のファイルを扱う人 | 読む順序、Enhanced FLV、落とし穴、安全、道具 |
+| 3. 詳細 | パーサを書く・直す人 | タグヘッダ、TagType の全一覧、時刻、特別な値、音声・動画・スクリプトデータのフィールドと全部の値 (SoundFormat 16、FrameType 16、CodecID 16、AMF0 の型 18) |
+| 4. 実務 | 実際のファイルを扱う人 | 読む順序、Enhanced FLV (PacketType、FourCC など)、暗号化 (Annex F)、FFmpeg の癖、落とし穴、仕様書の誤り・食い違い、安全と脆弱性、道具、うんちく |
 
 例に使う `sample.flv` は、FFmpeg で作った 0.2 秒の動画 (H.264、64×48、10 fps) と音声 (AAC、44.1 kHz、モノラル) の 4059 バイトのファイルです。
 
@@ -134,6 +134,37 @@ FLV ヘッダ:
 
 時刻は、最初のタグを 0 としたミリ秒で、上位 8 ビットと合わせて 32 ビットの符号付きの数です。24 ビットだけでは約 4 時間 39 分で一周します。
 
+![Timestamp と TimestampExtended](https://raw.githubusercontent.com/wiki/yoya/IO_FLV/images/flv-timestamp.svg)
+
+### TagType の全一覧
+
+TagType は 5 ビットなので 0〜31 です。
+
+| TagType | 意味 | 出典 | IO_FLV |
+|---|---|---|---|
+| 8 | 音声 | 仕様書 v10.1 | 解釈する (`AudioTag`) |
+| 9 | 動画 | 仕様書 v10.1 | 解釈する (`VideoTag`) |
+| 15 | AMF3 で書いたスクリプトデータ | Enhanced RTMP | 生のまま (`UnknownTag`、`Data` に入る) |
+| 18 | スクリプトデータ (AMF0) | 仕様書 v10.1 | 解釈する (`ScriptTag`) |
+| 0〜7、10〜14、16、17、19〜31 | 未定義 | | 生のまま (`UnknownTag`) |
+
+Enhanced RTMP は、FLV の TagType を RTMP のメッセージの種類の番号と同じものとしています。RTMP では 8 が音声、9 が動画、18 が AMF0 のデータメッセージ、15 が AMF3 のデータメッセージです。`tests/data/av.flv` の最後のタグは TagType 15 で、IO_FLV は `TagType:15(UnknownTag)` と表示し、中身をバイト列のまま持ちます。
+
+### 特別な値
+
+| 場所 | 値 | 意味 |
+|---|---|---|
+| シグネチャ | `46 4C 56` | `FLV` |
+| 版 | `01` | 仕様書 v10.1 の版は 1 だけ |
+| DataOffset | 9 | 版 1 のヘッダの大きさ。これより大きいと、間に追加の領域がある (`audio.flv` は 13) |
+| PreviousTagSize0 | 0 | ヘッダの直後の PreviousTagSize は常に 0 |
+| 最初のタグの Timestamp | 0 | 仕様書は「最初のタグは常に 0」としている |
+| StreamID | 0 | 常に 0 |
+| Filter | 1 | 前処理 (暗号化の解除) が必要。下の「暗号化 (Annex F)」 |
+| CompositionTime | SI24 | AVC の NAL ユニット (AVCPacketType 1) でだけ意味を持ち、ほかは 0。`av.flv` の `ff ff d8` は −40 ミリ秒 |
+| 空の音声メッセージ | 長さ 0 | Enhanced RTMP は、ヘッダも無い空の音声を「無音」の合図としている |
+
+
 ## 音声タグ
 
 ![音声タグと動画タグの先頭バイトのビット配置](https://raw.githubusercontent.com/wiki/yoya/IO_FLV/images/flv-av-bits.svg)
@@ -150,22 +181,27 @@ FLV ヘッダ:
 
 残りは `SoundData` にバイト列のまま入ります。
 
-| SoundFormat | 形式 |
-|---|---|
-| 0 | リニア PCM (作った環境のエンディアン。使わないほうがよい) |
-| 1 | ADPCM |
-| 2 | MP3 |
-| 3 | リニア PCM (リトルエンディアン) |
-| 4 | Nellymoser 16 kHz モノラル |
-| 5 | Nellymoser 8 kHz モノラル |
-| 6 | Nellymoser |
-| 7 | G.711 A-law |
-| 8 | G.711 μ-law |
-| 9 | 予約 |
-| 10 | AAC |
-| 11 | Speex |
-| 14 | MP3 8 kHz |
-| 15 | 機器固有の音声 |
+![SoundFormat と CodecID の使われ方](https://raw.githubusercontent.com/wiki/yoya/IO_FLV/images/flv-codec-space.svg)
+
+| SoundFormat | 形式 | 補足 | IO_FLV |
+|---|---|---|---|
+| 0 | リニア PCM (作った環境のエンディアン) | 16 ビットの並びが作った機械次第なので、仕様書は使うべきでないとしている | 名前を表示 |
+| 1 | ADPCM | | 名前を表示 |
+| 2 | MP3 | | 名前を表示 |
+| 3 | リニア PCM (リトルエンディアン) | 8 ビットは符号なし、16 ビットは符号付き | 名前を表示 |
+| 4 | Nellymoser 16 kHz モノラル | SoundRate と SoundType は無視される | 名前を表示 |
+| 5 | Nellymoser 8 kHz モノラル | 同上 | 名前を表示 |
+| 6 | Nellymoser | ほかのサンプリングレート | 名前を表示 |
+| 7 | G.711 A-law | 仕様書は「reserved」とも書く | 名前を表示 |
+| 8 | G.711 μ-law | 同上 | 名前を表示 |
+| 9 | 予約 | Enhanced RTMP では ExHeader (FourCC で形式を示す) | `reserved` と表示 |
+| 10 | AAC | Flash Player 9.0.115.0 以降 | 名前を表示、AACPacketType も読む |
+| 11 | Speex | Flash Player 10 以降。16 kHz モノラルで、SoundRate 0、SoundSize 1、SoundType 0 にする | 名前を表示 |
+| 12、13 | 未定義 | Enhanced RTMP でも予約 | `UnknownFormat` |
+| 14 | MP3 8 kHz | 仕様書は「reserved」とも書く | 名前を表示 |
+| 15 | 機器固有の音声 | 同上 | 名前を表示 |
+
+AACPacketType は 0 = 設定 (AudioSpecificConfig)、1 = 生の AAC のフレームです。仕様書は、この AudioSpecificConfig は MP4 の `esds` 箱の中身とは違う、と注意しています。
 
 AAC では SoundRate を 3、SoundType を 1 にする決まりで、本当のサンプリングレートとチャンネル数は AAC の設定 (AudioSpecificConfig) から取ります。`sample.flv` もモノラルですが `SoundType:1(Stereo sound)` と出ます。
 
@@ -182,14 +218,24 @@ AAC では SoundRate を 3、SoundType を 1 にする決まりで、本当の�
 
 残りは `Data` にバイト列のまま入ります。
 
-| CodecID | コーデック |
-|---|---|
-| 2 | Sorenson H.263 |
-| 3 | Screen video |
-| 4 | On2 VP6 |
-| 5 | On2 VP6 (アルファ付き) |
-| 6 | Screen video 版 2 |
-| 7 | AVC (H.264) |
+FrameType は 4 ビットで、仕様書が決めているのは 1〜5 です。0 と 6〜15 は未定義で、IO_FLV は `UnknownFrameType` と表示します。FrameType 5 (情報・コマンド) のときは、中身の 1 バイトが 0 = クライアント側のシークの開始、1 = シークの終わりです (Enhanced RTMP の VideoCommand)。
+
+| CodecID | コーデック | 出典 | IO_FLV |
+|---|---|---|---|
+| 0、1 | 未定義 | | `UnknownCodecID` |
+| 2 | Sorenson H.263 | 仕様書 v10.1 | 名前を表示 |
+| 3 | Screen video | 仕様書 v10.1 | 名前を表示 |
+| 4 | On2 VP6 | 仕様書 v10.1 | 名前を表示 |
+| 5 | On2 VP6 (アルファ付き) | 仕様書 v10.1 | 名前を表示 |
+| 6 | Screen video 版 2 | 仕様書 v10.1 | 名前を表示 |
+| 7 | AVC (H.264) | 仕様書 v10.1 | 名前を表示、AVCPacketType と CompositionTime も読む |
+| 8 | RealH263 | FFmpeg (`flv.h`) のみ | `UnknownCodecID` |
+| 9 | MPEG-4 Part 2 | FFmpeg のみ | `UnknownCodecID` |
+| 10、11 | 未定義 | | `UnknownCodecID` |
+| 12 | HEVC (X_HEVC) | FFmpeg のみ。`flv.h` は「標準でない拡張だが実際に使われている」と注記 | `UnknownCodecID` |
+| 13〜15 | 未定義 | | `UnknownCodecID` |
+
+AVCPacketType は 0 = 設定、1 = NAL ユニット、2 = シーケンスの終わりで、3〜255 は未定義です。
 
 AVC の設定 (AVCPacketType 0) は MP4 の `avcC` 箱と同じ中身で、NAL ユニットは 4 バイトなどの長さを前に付けた形 (スタートコードでない形) です。
 `sample.flv` の最初の動画タグの中身 `01 42 c0 0a ff e1 ...` は、版 1、プロファイル 66 (Baseline)、レベル 10 の設定です。
@@ -204,14 +250,23 @@ AMF0 の値は、1 バイトの型の後に、型ごとの中身が続きます�
 | 0 | Number | 8 バイトの倍精度浮動小数点数 (ビッグエンディアン) | 読む |
 | 1 | Boolean | 1 バイト (0 以外が真) | 読む |
 | 2 | String | 長さ 2 バイト + 文字列 | 読む |
-| 3 | Object | (名前, 値) の列 + 終わりの印 `00 00 09` | 読まない |
+| 3 | Object | (名前, 値) の列 + 終わりの印 `00 00 09` | 読まない (例外) |
+| 4 | MovieClip | 予約。使われない | 読まない (例外) |
 | 5 | Null | なし | 読む |
 | 6 | Undefined | なし | 読む |
-| 7 | Reference | 2 バイト | 読む |
+| 7 | Reference | 2 バイト (前に出た複合型の番号) | 読む |
 | 8 | ECMA array | おおよその個数 4 バイト + (名前, 値) の列 + `00 00 09` | 読む |
-| 10 | Strict array | 個数 4 バイト + 値の列 (終わりの印なし) | 読まない |
-| 11 | Date | 1970 年からのミリ秒 (8 バイト) + 時差 (分、2 バイト) | 読まない |
+| 9 | Object end | Object と ECMA array の終わりの印の一部 | 終わりの印としてだけ読む |
+| 10 | Strict array | 個数 4 バイト + 値の列 (終わりの印なし) | 読まない (例外) |
+| 11 | Date | 1970 年からのミリ秒 (8 バイト) + 時差 (分、2 バイト) | 読まない (例外) |
 | 12 | Long string | 長さ 4 バイト + 文字列 | 読む |
+| 13 | Unsupported | 送れない型の代わり。中身なし | 読まない (例外) |
+| 14 | RecordSet | 予約。使われない | 読まない (例外) |
+| 15 | XML document | 長さ 4 バイト + XML の文字列 | 読まない (例外) |
+| 16 | Typed object | クラス名 (長さ 2 バイト + 文字列) + Object と同じ並び | 読まない (例外) |
+| 17 | AVM+ | ここから先の値は AMF3 | 読まない (例外) |
+
+型 4、14 は AMF0 の仕様書でも予約、型 17 は Flash Player 9 で AMF3 と一緒に足されたものです。FLV の仕様書 v10.1 の SCRIPTDATAVALUE が挙げる型は 0〜12 (4 は予約、9 は終わりの印) で、13 以降はありません。
 
 (名前, 値) の名前は、型のバイトを持たない「長さ 2 バイト + 文字列」です。終わりの印 `00 00 09` は、長さ 0 の名前と型 9 (Object end marker) と読めます。
 
@@ -260,6 +315,45 @@ FFmpeg 9.0 で H.265 の FLV を作ると、最初の動画タグはこう始ま
 
 IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(UnknownFrameType) CodecID:0(UnknownCodecID)` のように読みます。タグの区切りは `DataSize` で決まるので、タグの列は最後まで読めます。
 
+### Enhanced RTMP の値の一覧
+
+![動画タグの先頭バイトの 2 つの読み方](https://raw.githubusercontent.com/wiki/yoya/IO_FLV/images/flv-ex-video-header.svg)
+
+v2 (文書の版 v2-2026-11-22-r2) で確かめた値です。
+
+| 種類 | 値 |
+|---|---|
+| VideoPacketType | 0 SequenceStart (設定)、1 CodedFrames、2 SequenceEnd、3 CodedFramesX (CompositionTime を省いたフレーム)、4 Metadata (HDR の情報などを AMF で。映像のデータは無い)、5 MPEG2TSSequenceStart、6 Multitrack、7 ModEx |
+| 動画の FourCC | `vp08` VP8、`vp09` VP9、`av01` AV1、`avc1` AVC、`hvc1` HEVC、`vvc1` VVC |
+| SoundFormat 9 (ExHeader) の AudioPacketType | 0 SequenceStart、1 CodedFrames、2 SequenceEnd、3 予約、4 MultichannelConfig、5 Multitrack、6 予約、7 ModEx |
+| 音声の FourCC | `ac-3` AC-3、`ec-3` E-AC-3、`Opus` Opus、`.mp3` MP3、`fLaC` FLAC、`mp4a` AAC |
+| AvMultitrackType | 0 OneTrack、1 ManyTracks、2 ManyTracksManyCodecs |
+| ModEx の種類 | 0 TimestampOffsetNano (ミリ秒の時刻に足すナノ秒の補正) |
+
+FourCC の `Opus` と `fLaC` は大文字を含み、`.mp3` は先頭がピリオドです。
+
+## 暗号化 (Annex F)
+
+仕様書 v10.1 の Annex F は、Flash Media Rights Management Server (FMRMS) と Flash Access 2.0 のための暗号化を決めています。IO_FLV は Filter が 1 のタグを読むと例外を投げます。
+
+- 暗号化の情報は `|AdditionalHeader` という名前のスクリプトデータタグに入ります。名前の先頭が縦棒なのは仕様書が注意しているとおりです。その中の EncryptionHeader の Version は 1 = FMRMS v1.x、2 = Flash Access 2.0 です。
+- Filter が 1 のタグは、中身の前に EncryptionTagHeader があり、フィルタの名前が `Encryption` (全部暗号化) か `SE` (Selective Encryption、タグごとに暗号化するかを選ぶ) です。
+- 暗号は AES-CBC で、IV は 16 バイト、詰め物は RFC 2630 の方式です。
+- 版 2 では音声と動画のタグは全部 Filter を 1 にし、暗号化しないスクリプトデータは Filter を 0 にします。onMetaData を復号せずに読めるようにするためです。
+- `tests/data/filter.flv` は Filter が 1 のタグを含み、IO_FLV はそこで止まります。
+
+## FFmpeg の癖
+
+FFmpeg の `libavformat/flvdec.c`、`flvenc.c`、`flv.h` で確かめたものです。
+
+- スクリプトデータの名前は `onMetaData`、`onCuePoint`、`|RtmpSampleAccess` だけを解釈し、`onTextData` と `onCaptionInfo` は字幕として扱います。それ以外の名前は「Unknown type」として解釈しません。
+- AMF0 の入れ子は深さ 16 (`MAX_DEPTH`) までで、それより深いとエラーを返します。「無限の再帰を防ぐための任意の上限」とコメントにあります。
+- 形式の判定 (probe) で、DataOffset から 40 バイト先が `NGINX RTMP` なら、nginx-rtmp で録画した生配信のファイルとみなします。
+- 優酷 (Youku) の KUX ファイルは、先頭が `KDK 00 00` で、FLV のデータは 0xE40000 バイト目から始まります。FFmpeg は `kux` という別の形式として読みます。
+- `-flv_ignore_prevtag 1` で PreviousTagSize を無視し、DataSize だけでタグをたどります。
+- 書き出しの `-flvflags` には `add_keyframe_index` (onMetaData に `keyframes` の Object を書き、中に `times` と `filepositions` の配列を入れる)、`no_sequence_end`、`no_metadata`、`no_duration_filesize` があります。
+- CodecID 8、9、12 は FFmpeg だけの番号です (上の CodecID の表)。
+
 ## よくある落とし穴・互換性
 
 - **時刻はタグの順に増えるとは限らない**: 音声と動画が交互に入るので、種類ごとに見ると増えていても、ファイルの順では前後します。`sample.flv` でも、最後の動画タグ (シーケンスの終わり、時刻 123) は時刻 209 の音声タグの後にあります。
@@ -269,11 +363,27 @@ IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(Unk
 - **Object を含む onMetaData**: FFmpeg の `-flvflags add_keyframe_index` などで `keyframes` を書くと Object が入ります。IO_FLV はここで読むのをやめます (FFmpeg 9.0 で作ったファイルで確かめました)。
 - **複数の音声・動画**: 仕様では音声と動画は 1 つずつまでです (Enhanced RTMP v2 のマルチトラックを除く)。
 
+## 仕様書の誤り・食い違い
+
+- SoundFormat の表は 7、8、14、15 に名前を付けた後で「Formats 7, 8, 14, and 15 are reserved」と書いています。9 は表の中で「reserved」です。
+- AVCDecoderConfigurationRecord の説明に「avcC box in an MP4/FLV file」とあります。FLV に箱は無いので、MP4/F4V の誤りと読めます。
+- E.5 節は onMetaData を「onMetadata」と書いています (小文字の d)。目次や NetStream のプロパティ名、実際のファイル (FFmpeg の出力など) は `onMetaData` です。暗号化の Annex F にも「onMetadata」があります。
+- AMF0 の仕様書は、Date の時差 (time-zone) を予約とし、入れることも使うこともすべきでないとしていますが、FLV の仕様書の SCRIPTDATADATE は同じ 2 バイトを LocalDateTimeOffset (UTC からの分) としています。
+- AMF0 の仕様書は、各ページのヘッダが「AMF 3 Specification」になっています。2.18 節の Typed Object の文法は、マーカーに typed-object-marker でなく object-marker を書いています。
+- IO_FLV の `Script.php` は、型 7 (Reference) の読み出しの箇所のコメントが `// Boolean` になっています。読み方は UI16 で正しいです。
+
 ## 安全
 
 - `DataSize` や AMF0 の長さ・個数は 24〜32 ビットの数です。ファイルの残りと照らしてから読み、巨大な領域を確保しないようにします。
 - AMF0 の Object や ECMA array は入れ子にできるので、深さに上限を設けます。Reference (7) は前に出た値を指すので、輪にならないようにします。
 - 音声・動画の中身はデコーダに渡ります。デコーダの脆弱性を突くデータが入っていることがあるので、信頼できないファイルはデコーダを最新に保って扱います。
+
+FLV に関わる脆弱性の例です (説明は NVD による)。
+
+| CVE | 内容 |
+|---|---|
+| CVE-2018-15822 | FFmpeg 2.8 までの `flvenc.c` の `flv_write_packet` が空の音声パケットを確かめず、アサーションで止まる |
+| CVE-2013-7015 | FFmpeg 2.1 より前の Flash Screen Video (CodecID 3) のデコーダ `flashsv.c` が高さの値を正しく確かめず、配列の範囲外にアクセスする |
 
 ## 道具
 
@@ -284,6 +394,13 @@ IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(Unk
 | `ffmpeg -i in.mp4 -c copy out.flv` | MP4 などから再エンコードせずに FLV にする (コーデックが FLV で使えるもののとき) |
 | `xxd file.flv` | バイト列をそのまま見る |
 | `php sample/flvdump.php -f file.flv` | IO_FLV でヘッダとタグを順に出す |
+
+## うんちく
+
+- Enhanced RTMP の作業には、Adobe、Google、Twitch、FFmpeg・VideoLAN、OBS などが名を連ねています。v1 は 2023 年 3 月 23 日にベータが出て、2023 年 7 月 31 日の v1-2023-07-31-r1 で確定しました。
+- 仕様書によると、AAC は Flash Player 9.0.115.0 から、Speex は Flash Player 10 から再生できます。
+- 仕様書は、動画タグの中身は SWF の VideoFrame と同じ、音声タグの中身は SWF にもある形式なら DefineSound と同じだとしています。
+- RTMP の「無音」のメッセージ (空の音声) は、Enhanced RTMP の文書が「これまで文書化されていなかった」と書いて説明しています。
 
 ## IO_FLV でどこまで読めるか
 
@@ -306,6 +423,8 @@ IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(Unk
 ## 仕様
 
 - Adobe Flash Video File Format Specification Version 10.1 の Annex E (FLV)、Annex F (FLV の暗号化) (2010 年。Adobe のサイトからは消えており、[Veovera が置いている写し](https://veovera.org/docs/legacy/video-file-format-v10-1-spec.pdf) がある)
-- [Enhanced RTMP](https://github.com/veovera/enhanced-rtmp) (Veovera。Enhanced FLV を含む)
+- [Enhanced RTMP](https://github.com/veovera/enhanced-rtmp) (Veovera。Enhanced FLV を含む。値の一覧は [v2 の文書](https://github.com/veovera/enhanced-rtmp/blob/main/docs/enhanced/enhanced-rtmp-v2.md)、歴史は [v1 の文書](https://github.com/veovera/enhanced-rtmp/blob/main/docs/enhanced/enhanced-rtmp-v1.md))
+- FFmpeg の [flvdec.c](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/flvdec.c)、[flvenc.c](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/flvenc.c)、[flv.h](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/flv.h)
+- NVD: [CVE-2018-15822](https://nvd.nist.gov/vuln/detail/CVE-2018-15822)、[CVE-2013-7015](https://nvd.nist.gov/vuln/detail/CVE-2013-7015)
 - AMF0: Adobe の Action Message Format (AMF 0) Specification
 - ISO/IEC 14496-15 (AVCDecoderConfigurationRecord)、ISO/IEC 14496-3 (AudioSpecificConfig)
