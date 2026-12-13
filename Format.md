@@ -297,9 +297,9 @@ IO_FLV は Enhanced FLV を知らないので、このタグを `FrameType:9(Unk
 
 ## 最初のタグ位置は DataOffset + 4
 
-`audio.flv` の DataOffset は 13。標準の 9 バイトヘッダと追加領域 4 バイトのあと、位置 13 に PreviousTagSize0 があり、実際の最初のタグは位置 17 から始まる。タグ開始位置を 9 や 13 に固定すると、追加領域かサイズ欄をタグヘッダとして拾う。
+`audio.flv` の DataOffset は 13 です。標準の 9 バイトのヘッダと 4 バイトの追加の領域の後、位置 13 に PreviousTagSize0 があり、最初のタグは位置 17 から始まります。タグの開始位置を 9 や 13 に決め打ちすると、追加の領域や PreviousTagSize をタグヘッダとして読んでしまいます。
 
-タグの DataSize を n とすると、次の PreviousTagSize は `11 + n`。タグヘッダ 11 バイトは含み、PreviousTagSize 自身の 4 バイトは含まない。現在のタグから次のタグまで進む距離は `11 + n + 4` になる。
+タグの DataSize を n とすると、次の PreviousTagSize は `11 + n` です。タグヘッダの 11 バイトは含み、PreviousTagSize 自身の 4 バイトは含みません。今のタグから次のタグまでの距離は `11 + n + 4` になります。
 
 [テストデータ生成コード](https://github.com/yoya/IO_FLV/blob/master/tests/data/make.php) · [テストの期待値](https://github.com/yoya/IO_FLV/blob/master/tests/run.php)
 
