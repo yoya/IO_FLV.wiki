@@ -370,7 +370,6 @@ FFmpeg の `libavformat/flvdec.c`、`flvenc.c`、`flv.h` で確かめたもの�
 - E.5 節は onMetaData を「onMetadata」と書いています (小文字の d)。目次や NetStream のプロパティ名、実際のファイル (FFmpeg の出力など) は `onMetaData` です。暗号化の Annex F にも「onMetadata」があります。
 - AMF0 の仕様書は、Date の時差 (time-zone) を予約とし、入れることも使うこともすべきでないとしていますが、FLV の仕様書の SCRIPTDATADATE は同じ 2 バイトを LocalDateTimeOffset (UTC からの分) としています。
 - AMF0 の仕様書は、各ページのヘッダが「AMF 3 Specification」になっています。2.18 節の Typed Object の文法は、マーカーに typed-object-marker でなく object-marker を書いています。
-- IO_FLV の `Script.php` は、型 7 (Reference) の読み出しの箇所のコメントが `// Boolean` になっています。読み方は UI16 で正しいです。
 
 ## 安全
 
